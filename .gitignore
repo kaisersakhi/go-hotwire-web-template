@@ -1,0 +1,5 @@
+.env
+/bin/
+/tmp/
+/storage/*
+!/storage/.gitkeep

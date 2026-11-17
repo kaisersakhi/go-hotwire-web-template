@@ -1,0 +1,84 @@
+// Package components holds the shared UI pieces pages are built from.
+package components
+
+import "example.com/app/internal/apperr"
+
+// Field describes one form input.
+type Field struct {
+	Label string
+	Name  string
+	Type  string // "text", "email", "password", ... Defaults to "text".
+	Value string
+	Error string
+}
+
+func (f Field) inputType() string {
+	if f.Type == "" {
+		return "text"
+	}
+	return f.Type
+}
+
+// ErrorSummary tells the user the form has problems. Each field shows its
+// own message.
+templ ErrorSummary(errs apperr.ValidationErrors) {
+	if len(errs) > 0 {
+		<div class="alert" role="alert">Please fix the highlighted fields.</div>
+	}
+}
+
+// Alert shows a form-level error message.
+templ Alert(msg string) {
+	if msg != "" {
+		<div class="alert" role="alert">{ msg }</div>
+	}
+}
+
+// Input renders a labelled input with its validation error.
+templ Input(f Field) {
+	<div class={ "field", templ.KV("field-invalid", f.Error != "") }>
+		<label for={ f.Name }>{ f.Label }</label>
+		<input
+			id={ f.Name }
+			name={ f.Name }
+			type={ f.inputType() }
+			if f.inputType() != "password" {
+				value={ f.Value }
+			}
+			if f.Error != "" {
+				aria-invalid="true"
+			}
+		/>
+		@fieldError(f)
+	</div>
+}
+
+// TextArea renders a labelled textarea with its validation error.
+templ TextArea(f Field) {
+	<div class={ "field", templ.KV("field-invalid", f.Error != "") }>
+		<label for={ f.Name }>{ f.Label }</label>
+		<textarea
+			id={ f.Name }
+			name={ f.Name }
+			rows="10"
+			if f.Error != "" {
+				aria-invalid="true"
+			}
+		>{ f.Value }</textarea>
+		@fieldError(f)
+	</div>
+}
+
+templ fieldError(f Field) {
+	if f.Error != "" {
+		<p class="field-error">{ f.Label } { f.Error }</p>
+	}
+}
+
+// ButtonTo renders a one-button form that POSTs to action, for actions that
+// change state (sign out, publish). class styles the button.
+templ ButtonTo(label, action, class string) {
+	<form method="post" action={ templ.SafeURL(action) } class="button-to">
+		<button type="submit" class={ class }>{ label }</button>
+	</form>
+}

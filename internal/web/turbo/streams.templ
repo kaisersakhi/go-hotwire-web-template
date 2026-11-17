@@ -1,0 +1,34 @@
+package turbo
+
+// Append adds content to the end of the element with ID target.
+templ Append(target string, content templ.Component) {
+	@action("append", target, content)
+}
+
+// Prepend adds content to the start of the element with ID target.
+templ Prepend(target string, content templ.Component) {
+	@action("prepend", target, content)
+}
+
+// Replace replaces the element with ID target with content.
+templ Replace(target string, content templ.Component) {
+	@action("replace", target, content)
+}
+
+// Update replaces the children of the element with ID target with content.
+templ Update(target string, content templ.Component) {
+	@action("update", target, content)
+}
+
+// Remove removes the element with ID target.
+templ Remove(target string) {
+	<turbo-stream action="remove" target={ target }></turbo-stream>
+}
+
+templ action(name, target string, content templ.Component) {
+	<turbo-stream action={ name } target={ target }>
+		<template>
+			@content
+		</template>
+	</turbo-stream>
+}

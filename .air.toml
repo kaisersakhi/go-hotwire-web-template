@@ -1,0 +1,16 @@
+# Live reload for `make dev`. See https://github.com/air-verse/air.
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  pre_cmd = ["go tool templ generate", "go run ./cmd/app migrate"]
+  cmd = "go build -o ./tmp/app ./cmd/app"
+  entrypoint = ["./tmp/app", "serve"]
+  include_ext = ["go", "templ", "css", "js", "sql"]
+  exclude_dir = ["tmp", "bin", "storage"]
+  exclude_regex = ["_templ\\.go$", "_test\\.go$"]
+  delay = 200
+  stop_on_error = true
+
+[misc]
+  clean_on_exit = true

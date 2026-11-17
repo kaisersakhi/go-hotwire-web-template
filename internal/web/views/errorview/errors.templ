@@ -1,0 +1,18 @@
+// Package errorview renders error pages.
+package errorview
+
+import (
+	"example.com/app/internal/web/paths"
+	"example.com/app/internal/web/views/layouts"
+)
+
+// Page is a full error page. The status code is set by the handler.
+templ Page(page layouts.Page, message string) {
+	@layouts.Base(page) {
+		<section class="error-page">
+			<h1>{ page.Title }</h1>
+			<p>{ message }</p>
+			<p><a href={ paths.Root() }>Back to the home page</a></p>
+		</section>
+	}
+}

@@ -1,0 +1,51 @@
+package layouts
+
+import (
+	"example.com/app/internal/auth"
+	"example.com/app/internal/web/paths"
+	"example.com/app/internal/web/views/components"
+)
+
+// Base is the layout for every HTML page.
+templ Base(p Page) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ p.Title } · App</title>
+			<link rel="stylesheet" href="/assets/css/app.css"/>
+			@templ.Raw(importMap)
+			<script type="module" src="/assets/js/application.js"></script>
+		</head>
+		<body>
+			@nav(p.User)
+			<main class="container">
+				if p.Flash != "" {
+					<div class="flash" role="status" data-controller="flash">
+						<span>{ p.Flash }</span>
+						<button type="button" class="link" data-action="flash#dismiss" aria-label="Dismiss">×</button>
+					</div>
+				}
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
+
+templ nav(u auth.User) {
+	<nav class="nav">
+		<div class="container nav-inner">
+			<a class="brand" href={ paths.Root() }>App</a>
+			<div class="nav-links">
+				if u.IsSignedIn() {
+					<span class="muted">{ u.Email }</span>
+					@components.ButtonTo("Sign out", paths.SignOut(), "link")
+				} else {
+					<a href={ paths.SignIn() }>Sign in</a>
+					<a class="button" href={ paths.SignUp() }>Sign up</a>
+				}
+			</div>
+		</div>
+	</nav>
+}

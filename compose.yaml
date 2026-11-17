@@ -1,0 +1,17 @@
+# Local Postgres for when a project switches off SQLite:
+#   docker compose up -d
+#   DATABASE_URL=postgres://app:app@localhost:5432/app_development?sslmode=disable
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app_development
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+
+volumes:
+  postgres:

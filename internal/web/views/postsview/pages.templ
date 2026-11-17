@@ -1,0 +1,107 @@
+package postsview
+
+import (
+	"example.com/app/internal/web/paths"
+	"example.com/app/internal/web/views/components"
+	"example.com/app/internal/web/views/layouts"
+)
+
+// Index lists posts. Each row has an ID so a Turbo Stream can replace it.
+templ Index(page layouts.Page, posts []PostView, canCreate bool) {
+	@layouts.Base(page) {
+		<header class="page-header">
+			<h1>Posts</h1>
+			if canCreate {
+				<a class="button" href={ paths.NewPost() }>New post</a>
+			}
+		</header>
+		if len(posts) == 0 {
+			<p class="muted">No posts yet.</p>
+		}
+		<ul id="posts" class="post-list">
+			for _, p := range posts {
+				@Row(p)
+			}
+		</ul>
+	}
+}
+
+// Row is one post in the list. Publishing replaces it via a Turbo Stream.
+templ Row(p PostView) {
+	<li id={ p.DOMID() } class="post-row">
+		<div>
+			<a class="post-title" href={ p.Path() }>{ p.Title }</a>
+			<span class={ "badge", p.StatusClass() }>{ p.Status() }</span>
+			<p class="muted">{ p.Excerpt() }</p>
+		</div>
+		if p.CanPublish {
+			@components.ButtonTo("Publish", paths.PublishPost(p.ID), "secondary")
+		}
+	</li>
+}
+
+// Show displays one post. The article sits in a Turbo Frame so "Edit"
+// swaps in the form without leaving the page.
+templ Show(page layouts.Page, p PostView) {
+	@layouts.Base(page) {
+		<p><a href={ paths.Posts() }>← All posts</a></p>
+		@article(p)
+		if p.CanDelete {
+			<form
+				method="post"
+				action={ templ.SafeURL(paths.DeletePost(p.ID)) }
+				data-turbo-confirm="Delete this post?"
+				class="button-to"
+			>
+				<button type="submit" class="danger">Delete post</button>
+			</form>
+		}
+	}
+}
+
+templ article(p PostView) {
+	<turbo-frame id={ p.DOMID() }>
+		<article class="post">
+			<h1>{ p.Title }</h1>
+			<p class="muted">
+				<span class={ "badge", p.StatusClass() }>{ p.Status() }</span>
+				{ p.Byline() }
+			</p>
+			for _, para := range p.Paragraphs() {
+				<p>{ para }</p>
+			}
+			if p.CanEdit {
+				<a class="button secondary" href={ paths.EditPost(p.ID) }>Edit</a>
+			}
+		</article>
+	</turbo-frame>
+}
+
+// New is the page for writing a post.
+templ New(page layouts.Page, form Form) {
+	@layouts.Base(page) {
+		<h1>New post</h1>
+		@postForm(form)
+	}
+}
+
+// Edit is the page for changing a post. Its frame matches the show page's,
+// so it renders in place there.
+templ Edit(page layouts.Page, form Form) {
+	@layouts.Base(page) {
+		<turbo-frame id={ form.DOMID() }>
+			<h1>Edit post</h1>
+			@postForm(form)
+			<p><a href={ paths.Post(form.PostID) }>Cancel</a></p>
+		</turbo-frame>
+	}
+}
+
+templ postForm(form Form) {
+	<form method="post" action={ templ.SafeURL(form.Action()) }>
+		@components.ErrorSummary(form.Errors)
+		@components.Input(components.Field{Label: "Title", Name: "title", Value: form.Input.Title, Error: form.Errors["title"]})
+		@components.TextArea(components.Field{Label: "Body", Name: "body", Value: form.Input.Body, Error: form.Errors["body"]})
+		<button type="submit">{ form.SubmitLabel() }</button>
+	</form>
+}

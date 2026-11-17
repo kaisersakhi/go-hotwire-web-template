@@ -1,0 +1,43 @@
+package authview
+
+import (
+	"strconv"
+
+	"example.com/app/internal/auth"
+	"example.com/app/internal/web/paths"
+	"example.com/app/internal/web/views/components"
+	"example.com/app/internal/web/views/layouts"
+)
+
+// SignUp is the sign-up page.
+templ SignUp(page layouts.Page, form SignUpForm) {
+	@layouts.Base(page) {
+		<section class="narrow">
+			<h1>Create your account</h1>
+			<form method="post" action={ templ.SafeURL(paths.SignUp()) }>
+				@components.ErrorSummary(form.Errors)
+				@components.Input(components.Field{Label: "Email", Name: "email", Type: "email", Value: form.Email, Error: form.Errors["email"]})
+				@components.Input(components.Field{Label: "Password", Name: "password", Type: "password", Error: form.Errors["password"]})
+				<p class="hint">At least { strconv.Itoa(auth.MinPasswordLength) } characters.</p>
+				<button type="submit">Sign up</button>
+			</form>
+			<p class="muted">Already have an account? <a href={ paths.SignIn() }>Sign in</a></p>
+		</section>
+	}
+}
+
+// SignIn is the sign-in page.
+templ SignIn(page layouts.Page, form SignInForm) {
+	@layouts.Base(page) {
+		<section class="narrow">
+			<h1>Sign in</h1>
+			<form method="post" action={ templ.SafeURL(paths.SignIn()) }>
+				@components.Alert(form.Error)
+				@components.Input(components.Field{Label: "Email", Name: "email", Type: "email", Value: form.Email})
+				@components.Input(components.Field{Label: "Password", Name: "password", Type: "password"})
+				<button type="submit">Sign in</button>
+			</form>
+			<p class="muted">New here? <a href={ paths.SignUp() }>Create an account</a></p>
+		</section>
+	}
+}

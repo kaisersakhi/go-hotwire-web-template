@@ -1,0 +1,135 @@
+/* Plain CSS with custom properties. Swap in Tailwind per project if wanted
+   (see DOCTRINE.md, decisions log). */
+
+:root {
+  --bg: #ffffff;
+  --surface: #f6f7f9;
+  --text: #1c1f24;
+  --muted: #646b75;
+  --border: #dde1e6;
+  --accent: #2f5bd3;
+  --accent-text: #ffffff;
+  --danger: #c23a3a;
+  --ok-bg: #e6f4ea;
+  --ok-text: #1e6b34;
+  --warn-bg: #fdf3e1;
+  --warn-text: #8a5a00;
+  --radius: 6px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --surface: #1d2026;
+    --text: #e7e9ec;
+    --muted: #9aa1ab;
+    --border: #30343b;
+    --accent: #7c9cf0;
+    --accent-text: #0d1220;
+    --danger: #ef7d7d;
+    --ok-bg: #1b3324;
+    --ok-text: #8fd6a4;
+    --warn-bg: #3a2e14;
+    --warn-text: #f0c46c;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a { color: var(--accent); }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 1rem; }
+
+.container { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+main.container { padding-top: 2rem; padding-bottom: 4rem; }
+.narrow { max-width: 420px; }
+.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.875rem; margin-top: -0.5rem; }
+
+.nav { border-bottom: 1px solid var(--border); background: var(--surface); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+.nav-links { display: flex; align-items: center; gap: 1rem; }
+.brand { font-weight: 700; color: var(--text); text-decoration: none; }
+
+button, .button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button.secondary, .button.secondary { background: transparent; color: var(--accent); }
+button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+button.link { background: none; border: none; padding: 0; color: var(--accent); }
+.button-to { display: inline; margin: 0; }
+
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.field input, .field textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.field-invalid input, .field-invalid textarea { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: 0.875rem; margin: 0.25rem 0 0; }
+
+.alert {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+}
+.flash {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.post-list { list-style: none; margin: 0; padding: 0; }
+.post-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.post-row p { margin: 0.25rem 0 0; }
+.post-title { font-weight: 600; font-size: 1.125rem; }
+.post { margin-bottom: 2rem; }
+
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.post .badge { margin-left: 0; margin-right: 0.5rem; }
+.badge-published { background: var(--ok-bg); color: var(--ok-text); }
+.badge-draft { background: var(--warn-bg); color: var(--warn-text); }
+
+.error-page { text-align: center; padding: 3rem 0; }
