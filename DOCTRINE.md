@@ -318,11 +318,17 @@ server or Postgres-only features.
   | POST   | `/posts`           | `Create`  |
   | GET    | `/posts/{id}`      | `Show`    |
   | GET    | `/posts/{id}/edit` | `Edit`    |
-  | POST   | `/posts/{id}`      | `Update`  |
-  | POST   | `/posts/{id}/delete` | `Delete` |
+  | PATCH  | `/posts/{id}`      | `Update`  |
+  | DELETE | `/posts/{id}`      | `Delete`  |
 
-  (HTML forms only send GET and POST; Turbo's `data-turbo-method` may be used
-  for links, but the server accepts POST for both.)
+  Other state changes on a resource are `PATCH` to a named action, such as
+  `PATCH /posts/{id}/publish`.
+- HTML forms can only send GET and POST, so a form for PUT, PATCH or DELETE
+  POSTs and includes `@components.MethodField(http.MethodDelete)` (or uses
+  `components.ButtonTo`, which takes the method). `middleware.MethodOverride`
+  reads the hidden `_method` field and rewrites the method before routing.
+  This works with and without JavaScript, because Turbo submits the field as
+  is. Only POST is overridden; GET is never turned into anything else.
 - Path helpers live in `internal/web/paths` (`paths.Post(id)`), so URLs are
   never hand-built in templates.
 

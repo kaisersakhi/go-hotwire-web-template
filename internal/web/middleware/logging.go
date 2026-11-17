@@ -35,15 +35,18 @@ func Recoverer(logger *slog.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				rec := recover()
+
 				if rec == nil {
 					return
 				}
 				if rec == http.ErrAbortHandler {
 					panic(rec)
 				}
+
 				logger.ErrorContext(r.Context(), "panic", "error", rec, "stack", string(debug.Stack()))
 				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			}()
+
 			next.ServeHTTP(w, r)
 		})
 	}

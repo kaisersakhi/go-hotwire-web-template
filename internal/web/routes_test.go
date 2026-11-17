@@ -81,6 +81,16 @@ func (c *client) post(path string, form url.Values) (*http.Response, string) {
 	return c.do(http.MethodPost, path, form, "")
 }
 
+// override submits form as an HTML form sending method would: a POST with a
+// hidden _method field.
+func (c *client) override(method, path string, form url.Values, accept string) (*http.Response, string) {
+	if form == nil {
+		form = url.Values{}
+	}
+	form.Set("_method", method)
+	return c.do(http.MethodPost, path, form, accept)
+}
+
 func assertStatus(t *testing.T, resp *http.Response, want int) {
 	t.Helper()
 	if resp.StatusCode != want {
@@ -134,7 +144,10 @@ func TestPostLifecycle(t *testing.T) {
 		}
 	}
 
-	resp, body = c.do(http.MethodPost, "/posts/1/publish", url.Values{}, "text/vnd.turbo-stream.html, text/html")
+	resp, _ = c.override(http.MethodPatch, "/posts/1", url.Values{"title": {"Hello again"}, "body": {"First post."}}, "")
+	assertRedirect(t, resp, "/posts/1")
+
+	resp, body = c.override(http.MethodPatch, "/posts/1/publish", nil, "text/vnd.turbo-stream.html, text/html")
 	assertStatus(t, resp, http.StatusOK)
 	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/vnd.turbo-stream.html") {
 		t.Errorf("content type %q, want a Turbo Stream", ct)
@@ -143,15 +156,49 @@ func TestPostLifecycle(t *testing.T) {
 		t.Errorf("stream does not replace post_1:\n%s", body)
 	}
 
-	resp, _ = c.post("/sign_out", url.Values{})
+	resp, _ = c.override(http.MethodDelete, "/sign_out", nil, "")
 	assertRedirect(t, resp, "/")
 
 	resp, body = c.get("/posts")
 	assertStatus(t, resp, http.StatusOK)
-	if !strings.Contains(body, "Hello") {
+	if !strings.Contains(body, "Hello again") {
 		t.Error("published post is not visible after signing out")
 	}
 
 	resp, _ = c.get("/posts/999")
 	assertStatus(t, resp, http.StatusNotFound)
+}
+
+func TestDeletePost(t *testing.T) {
+	c := newClient(t)
+	c.post("/sign_up", url.Values{"email": {"ada@example.com"}, "password": {"correct horse battery"}})
+	resp, _ := c.post("/posts", url.Values{"title": {"Doomed"}, "body": {"Short-lived."}})
+	assertRedirect(t, resp, "/posts/1")
+
+	resp, _ = c.override(http.MethodDelete, "/posts/1", nil, "")
+	assertRedirect(t, resp, "/posts")
+
+	resp, _ = c.get("/posts/1")
+	assertStatus(t, resp, http.StatusNotFound)
+}
+
+func TestMethodOverride(t *testing.T) {
+	c := newClient(t)
+	c.post("/sign_up", url.Values{"email": {"ada@example.com"}, "password": {"correct horse battery"}})
+	c.post("/posts", url.Values{"title": {"Kept"}, "body": {"Still here."}})
+
+	// A plain POST no longer reaches the PATCH and DELETE routes.
+	resp, _ := c.post("/posts/1/publish", url.Values{})
+	assertStatus(t, resp, http.StatusMethodNotAllowed)
+
+	// Only POST is overridden: a GET carrying _method is still a GET.
+	resp, body := c.get("/posts/1?_method=DELETE")
+	assertStatus(t, resp, http.StatusOK)
+	if !strings.Contains(body, "Kept") {
+		t.Error("GET with _method did not show the post")
+	}
+
+	// An unknown method is ignored, so the request stays a POST.
+	resp, _ = c.override("TRACE", "/posts/1", nil, "")
+	assertStatus(t, resp, http.StatusMethodNotAllowed)
 }

@@ -40,8 +40,10 @@ func (h *Posts) Show(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+
 	u := auth.CurrentUser(r.Context())
 	p, err := h.posts.Get(r.Context(), u, id)
+
 	if err != nil {
 		return err
 	}
@@ -57,13 +59,16 @@ func (h *Posts) New(w http.ResponseWriter, r *http.Request) error {
 func (h *Posts) Create(w http.ResponseWriter, r *http.Request) error {
 	in := postInput(r)
 	p, err := h.posts.Create(r.Context(), auth.CurrentUser(r.Context()), in)
+
 	if verrs, ok := errors.AsType[apperr.ValidationErrors](err); ok {
 		page := postsview.New(h.Page(r, "New post"), postsview.NewForm(in, verrs))
 		return h.Render(w, r, http.StatusUnprocessableEntity, page)
 	}
+
 	if err != nil {
 		return err
 	}
+
 	return h.Redirect(w, r, paths.Post(p.ID), "Post created.")
 }
 
@@ -105,12 +110,15 @@ func (h *Posts) Update(w http.ResponseWriter, r *http.Request) error {
 // Delete removes a post.
 func (h *Posts) Delete(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
+
 	if err != nil {
 		return err
 	}
+
 	if err := h.posts.Delete(r.Context(), auth.CurrentUser(r.Context()), id); err != nil {
 		return err
 	}
+
 	return h.Redirect(w, r, paths.Posts(), "Post deleted.")
 }
 
@@ -118,19 +126,24 @@ func (h *Posts) Delete(w http.ResponseWriter, r *http.Request) error {
 // post's row in the list; other clients are redirected.
 func (h *Posts) Publish(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
+
 	if err != nil {
 		return err
 	}
+
 	u := auth.CurrentUser(r.Context())
 	p, err := h.posts.Publish(r.Context(), u, id)
+
 	if err != nil {
 		return err
 	}
 
 	if turbo.WantsStream(r) {
 		view := postsview.NewPostView(u, p)
+
 		return turbo.Stream(w, r, turbo.Replace(view.DOMID(), postsview.Row(view)))
 	}
+
 	return h.Redirect(w, r, paths.Post(p.ID), "Post published.")
 }
 

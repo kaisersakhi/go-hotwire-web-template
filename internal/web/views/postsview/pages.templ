@@ -1,6 +1,8 @@
 package postsview
 
 import (
+	"net/http"
+
 	"example.com/app/internal/web/paths"
 	"example.com/app/internal/web/views/components"
 	"example.com/app/internal/web/views/layouts"
@@ -35,7 +37,7 @@ templ Row(p PostView) {
 			<p class="muted">{ p.Excerpt() }</p>
 		</div>
 		if p.CanPublish {
-			@components.ButtonTo("Publish", paths.PublishPost(p.ID), "secondary")
+			@components.ButtonTo("Publish", http.MethodPatch, paths.PublishPost(p.ID), "secondary")
 		}
 	</li>
 }
@@ -49,10 +51,11 @@ templ Show(page layouts.Page, p PostView) {
 		if p.CanDelete {
 			<form
 				method="post"
-				action={ templ.SafeURL(paths.DeletePost(p.ID)) }
+				action={ templ.SafeURL(paths.Post(p.ID)) }
 				data-turbo-confirm="Delete this post?"
 				class="button-to"
 			>
+				@components.MethodField(http.MethodDelete)
 				<button type="submit" class="danger">Delete post</button>
 			</form>
 		}
@@ -99,6 +102,7 @@ templ Edit(page layouts.Page, form Form) {
 
 templ postForm(form Form) {
 	<form method="post" action={ templ.SafeURL(form.Action()) }>
+		@components.MethodField(form.Method())
 		@components.ErrorSummary(form.Errors)
 		@components.Input(components.Field{Label: "Title", Name: "title", Value: form.Input.Title, Error: form.Errors["title"]})
 		@components.TextArea(components.Field{Label: "Body", Name: "body", Value: form.Input.Body, Error: form.Errors["body"]})

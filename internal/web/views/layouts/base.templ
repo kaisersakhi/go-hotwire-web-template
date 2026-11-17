@@ -1,6 +1,8 @@
 package layouts
 
 import (
+	"net/http"
+
 	"example.com/app/internal/auth"
 	"example.com/app/internal/web/paths"
 	"example.com/app/internal/web/views/components"
@@ -40,7 +42,7 @@ templ nav(u auth.User) {
 			<div class="nav-links">
 				if u.IsSignedIn() {
 					<span class="muted">{ u.Email }</span>
-					@components.ButtonTo("Sign out", paths.SignOut(), "link")
+					@components.ButtonTo("Sign out", http.MethodDelete, paths.SignOut(), "link")
 				} else {
 					<a href={ paths.SignIn() }>Sign in</a>
 					<a class="button" href={ paths.SignUp() }>Sign up</a>

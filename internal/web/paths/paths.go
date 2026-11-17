@@ -13,7 +13,7 @@ func SignIn() string { return "/sign_in" }
 // SignUp is the sign-up form.
 func SignUp() string { return "/sign_up" }
 
-// SignOut signs the current user out (POST).
+// SignOut signs the current user out (DELETE).
 func SignOut() string { return "/sign_out" }
 
 // Posts is the list of posts.
@@ -22,14 +22,12 @@ func Posts() string { return "/posts" }
 // NewPost is the form for a new post.
 func NewPost() string { return "/posts/new" }
 
-// Post is one post.
+// Post is one post. It is also the URL to update (PATCH) or delete (DELETE)
+// the post.
 func Post(id int64) string { return fmt.Sprintf("/posts/%d", id) }
 
 // EditPost is the form for changing a post.
 func EditPost(id int64) string { return Post(id) + "/edit" }
 
-// DeletePost deletes a post (POST).
-func DeletePost(id int64) string { return Post(id) + "/delete" }
-
-// PublishPost publishes a post (POST).
+// PublishPost publishes a post (PATCH).
 func PublishPost(id int64) string { return Post(id) + "/publish" }

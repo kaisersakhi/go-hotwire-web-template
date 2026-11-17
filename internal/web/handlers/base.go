@@ -100,6 +100,7 @@ func (b *Base) Page(r *http.Request, title string) layouts.Page {
 // missing record.
 func pathID(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+
 	if err != nil || id <= 0 {
 		return 0, apperr.ErrNotFound
 	}

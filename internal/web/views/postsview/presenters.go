@@ -3,6 +3,7 @@
 package postsview
 
 import (
+	"net/http"
 	"strings"
 	"unicode/utf8"
 
@@ -76,13 +77,17 @@ func (v PostView) Byline() string {
 // Excerpt is the start of the body, cut at a word boundary.
 func (v PostView) Excerpt() string {
 	body := strings.Join(strings.Fields(v.Body), " ")
+
 	if utf8.RuneCountInString(body) <= excerptLength {
 		return body
 	}
+
 	cut := string([]rune(body)[:excerptLength])
+
 	if i := strings.LastIndex(cut, " "); i > 0 {
 		cut = cut[:i]
 	}
+
 	return cut + "…"
 }
 
@@ -120,6 +125,14 @@ func (f Form) Action() string {
 		return paths.Posts()
 	}
 	return paths.Post(f.PostID)
+}
+
+// Method is the HTTP method the form sends: POST to create, PATCH to update.
+func (f Form) Method() string {
+	if f.PostID == 0 {
+		return http.MethodPost
+	}
+	return http.MethodPatch
 }
 
 // SubmitLabel is the text on the submit button.

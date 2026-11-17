@@ -32,7 +32,7 @@ func NewRouter(d Deps) http.Handler {
 	h := base.Handle
 
 	r := chi.NewRouter()
-	r.Use(middleware.Logger(d.Logger), middleware.Recoverer(d.Logger))
+	r.Use(middleware.Logger(d.Logger), middleware.Recoverer(d.Logger), middleware.MethodOverride)
 
 	r.Handle("/assets/*", http.StripPrefix("/assets/", http.FileServerFS(assets.FS)))
 
@@ -52,13 +52,13 @@ func NewRouter(d Deps) http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireUser(d.Sessions))
 
-			r.Post("/sign_out", h(accounts.DestroySession))
+			r.Delete("/sign_out", h(accounts.DestroySession))
 			r.Get("/posts/new", h(postsH.New))
 			r.Post("/posts", h(postsH.Create))
 			r.Get("/posts/{id}/edit", h(postsH.Edit))
-			r.Post("/posts/{id}", h(postsH.Update))
-			r.Post("/posts/{id}/delete", h(postsH.Delete))
-			r.Post("/posts/{id}/publish", h(postsH.Publish))
+			r.Patch("/posts/{id}", h(postsH.Update))
+			r.Delete("/posts/{id}", h(postsH.Delete))
+			r.Patch("/posts/{id}/publish", h(postsH.Publish))
 		})
 	})
 

@@ -1,7 +1,12 @@
 // Package components holds the shared UI pieces pages are built from.
 package components
 
-import "example.com/app/internal/apperr"
+import (
+	"net/http"
+	"strings"
+
+	"example.com/app/internal/apperr"
+)
 
 // Field describes one form input.
 type Field struct {
@@ -75,10 +80,21 @@ templ fieldError(f Field) {
 	}
 }
 
-// ButtonTo renders a one-button form that POSTs to action, for actions that
-// change state (sign out, publish). class styles the button.
-templ ButtonTo(label, action, class string) {
+// ButtonTo renders a one-button form that sends method to action, for
+// actions that change state (sign out, publish). method is POST, PUT, PATCH
+// or DELETE. class styles the button.
+templ ButtonTo(label, method, action, class string) {
 	<form method="post" action={ templ.SafeURL(action) } class="button-to">
+		@MethodField(method)
 		<button type="submit" class={ class }>{ label }</button>
 	</form>
+}
+
+// MethodField goes inside a form to send it as PUT, PATCH or DELETE. HTML
+// forms can only POST, so the form POSTs and middleware.MethodOverride reads
+// this field to restore the real method. It renders nothing for POST.
+templ MethodField(method string) {
+	if method != "" && !strings.EqualFold(method, http.MethodPost) {
+		<input type="hidden" name="_method" value={ strings.ToUpper(method) }/>
+	}
 }
