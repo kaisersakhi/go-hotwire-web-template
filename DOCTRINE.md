@@ -190,6 +190,10 @@ Each Rails concept has one home. Do not blur them.
 - Workers live in `internal/jobs`, one file per job, registered in `Register`.
 - Workers call services; they do not contain business logic themselves.
 - Jobs must be idempotent: safe to run twice.
+- By default `app serve` works jobs in the web process (`MODE=all`). To split
+  them out, run one process with `MODE=web`, which only enqueues, and another
+  with `MODE=worker`, which only works jobs. Split only on Postgres; on SQLite both processes would contend for
+  the single write lock.
 
 ### Middleware (concerns): `internal/web/middleware`
 
@@ -379,6 +383,10 @@ server or Postgres-only features.
 
 Record any deviation from this doctrine or addition to the stack here, newest
 first: date, decision, reason.
+
+- _2026-11-17_: Jobs run in the web process by default; `MODE=web` and
+  `MODE=worker` move them to a separate process from the same binary,
+  so splitting is a deploy change, not a code change.
 
 - _2026-11-14_: Password reset and email (`internal/mail`) are not in the
   template yet. Add them together: reset needs a mailer.

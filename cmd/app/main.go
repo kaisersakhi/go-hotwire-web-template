@@ -2,12 +2,16 @@
 //
 // Usage:
 //
-//	app serve    start the web server and job workers (default)
+//	app serve    run until stopped (default); MODE picks what runs:
+//	               all     web server and job workers (default)
+//	               web     web server only; jobs are enqueued, not worked
+//	               worker  job workers only
 //	app migrate  apply database migrations and exit
 package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -67,6 +71,9 @@ func run(ctx context.Context, args []string) error {
 
 	switch command {
 	case "serve":
+		if !cfg.RunsWeb() {
+			return work(ctx, logger, db)
+		}
 		return serve(ctx, cfg, logger, db)
 	case "migrate":
 		if err := database.Migrate(ctx, db); err != nil {
@@ -79,19 +86,54 @@ func run(ctx context.Context, args []string) error {
 	}
 }
 
-// serve wires the application together and runs it until ctx is canceled.
-func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, db *bun.DB) error {
-	workers := river.NewWorkers()
+// newQueue returns the River client. With withWorkers false it is
+// insert-only: it can enqueue jobs but never works them, and must not be
+// started.
+func newQueue(logger *slog.Logger, db *bun.DB, withWorkers bool) (*river.Client[*sql.Tx], error) {
+	riverCfg := &river.Config{Logger: logger}
 
-	jobs.Register(workers, logger)
-	queue, err := river.NewClient(database.RiverDriver(db), &river.Config{
-		Logger:  logger,
-		Queues:  map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
-		Workers: workers,
-	})
+	if withWorkers {
+		workers := river.NewWorkers()
+		jobs.Register(workers, logger)
+		riverCfg.Workers = workers
+		riverCfg.Queues = map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}}
+	}
 
+	queue, err := river.NewClient(database.RiverDriver(db), riverCfg)
 	if err != nil {
-		return fmt.Errorf("create job queue: %w", err)
+		return nil, fmt.Errorf("create job queue: %w", err)
+	}
+
+	return queue, nil
+}
+
+// work runs only the job workers until ctx is canceled.
+func work(ctx context.Context, logger *slog.Logger, db *bun.DB) error {
+	queue, err := newQueue(logger, db, true)
+	if err != nil {
+		return err
+	}
+
+	if err := queue.Start(ctx); err != nil {
+		return fmt.Errorf("start job queue: %w", err)
+	}
+
+	logger.Info("working jobs")
+	<-ctx.Done()
+	logger.Info("shutting down")
+
+	stopCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+
+	return queue.Stop(stopCtx)
+}
+
+// serve wires the application together and runs it until ctx is canceled.
+// It works jobs too unless MODE is web.
+func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, db *bun.DB) error {
+	queue, err := newQueue(logger, db, cfg.RunsWorkers())
+	if err != nil {
+		return err
 	}
 
 	users := auth.NewService(db)
@@ -112,14 +154,16 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, db *bun.
 		IdleTimeout:       60 * time.Second,
 	}
 
-	if err := queue.Start(ctx); err != nil {
-		return fmt.Errorf("start job queue: %w", err)
+	if cfg.RunsWorkers() {
+		if err := queue.Start(ctx); err != nil {
+			return fmt.Errorf("start job queue: %w", err)
+		}
 	}
 
 	serverErr := make(chan error, 1)
 
 	go func() {
-		logger.Info("listening", "addr", cfg.Addr, "env", cfg.Env)
+		logger.Info("listening", "addr", cfg.Addr, "env", cfg.Env, "mode", cfg.Mode)
 
 		serverErr <- srv.ListenAndServe()
 	}()
@@ -136,7 +180,12 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, db *bun.
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	return errors.Join(srv.Shutdown(shutdownCtx), queue.Stop(shutdownCtx))
+	err = srv.Shutdown(shutdownCtx)
+	if cfg.RunsWorkers() {
+		err = errors.Join(err, queue.Stop(shutdownCtx))
+	}
+
+	return err
 }
 
 func newLogger(cfg config.Config) *slog.Logger {

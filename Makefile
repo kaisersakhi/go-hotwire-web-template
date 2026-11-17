@@ -2,7 +2,7 @@
 -include .env
 export
 
-.PHONY: help dev run build test generate migrate fmt vet tidy clean
+.PHONY: help dev run worker build test generate migrate fmt vet tidy clean
 
 help: ## List the targets
 	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -12,6 +12,9 @@ dev: ## Run with live reload (rebuilds on .go, .templ, .css and .js changes)
 
 run: generate migrate ## Generate, migrate and start the server once
 	go run ./cmd/app serve
+
+worker: generate migrate ## Start only the job workers (pair with MODE=web on the server)
+	MODE=worker go run ./cmd/app serve
 
 build: generate ## Build the production binary into bin/app
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/app ./cmd/app

@@ -25,7 +25,19 @@ type Config struct {
 
 	// SessionLifetime is how long a sign-in lasts.
 	SessionLifetime time.Duration `env:"SESSION_LIFETIME" envDefault:"336h"`
+
+	// Mode picks what "serve" runs: ModeAll (web server and job workers),
+	// ModeWeb (web server only; jobs are enqueued but not worked) or
+	// ModeWorker (job workers only).
+	Mode string `env:"MODE" envDefault:"all"`
 }
+
+// Values for Config.Mode.
+const (
+	ModeAll    = "all"
+	ModeWeb    = "web"
+	ModeWorker = "worker"
+)
 
 // Load parses the configuration from the environment.
 func Load() (Config, error) {
@@ -33,7 +45,24 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
 	}
+
+	switch cfg.Mode {
+	case ModeAll, ModeWeb, ModeWorker:
+	default:
+		return Config{}, fmt.Errorf("load config: MODE is %q (want all, web or worker)", cfg.Mode)
+	}
+
 	return cfg, nil
+}
+
+// RunsWeb reports whether this process serves HTTP.
+func (c Config) RunsWeb() bool {
+	return c.Mode != ModeWorker
+}
+
+// RunsWorkers reports whether this process works background jobs.
+func (c Config) RunsWorkers() bool {
+	return c.Mode != ModeWeb
 }
 
 // IsProduction reports whether the app runs in production.
