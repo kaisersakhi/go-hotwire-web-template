@@ -16,6 +16,7 @@ const listLimit = 100
 
 func findPost(ctx context.Context, db bun.IDB, id int64) (Post, error) {
 	var p Post
+
 	err := db.NewSelect().Model(&p).Where("id = ?", id).Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Post{}, apperr.ErrNotFound

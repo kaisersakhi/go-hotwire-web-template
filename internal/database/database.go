@@ -54,18 +54,22 @@ func Open(ctx context.Context, url string) (*bun.DB, error) {
 		db  *bun.DB
 		err error
 	)
+
 	if isPostgresURL(url) {
 		db, err = openPostgres(url)
 	} else {
 		db, err = openSQLite(url)
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
+
 	return db, nil
 }
 
@@ -75,9 +79,11 @@ func isPostgresURL(url string) bool {
 
 func openPostgres(url string) (*bun.DB, error) {
 	sqldb, err := sql.Open("pgx", url)
+
 	if err != nil {
 		return nil, fmt.Errorf("open postgres: %w", err)
 	}
+
 	return bun.NewDB(sqldb, pgdialect.New()), nil
 }
 
@@ -87,9 +93,11 @@ func openSQLite(dsn string) (*bun.DB, error) {
 	}
 
 	sep := "?"
+
 	if strings.Contains(dsn, "?") {
 		sep = "&"
 	}
+
 	sqldb, err := sql.Open("sqlite", dsn+sep+strings.Join(sqlitePragmas, "&"))
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)

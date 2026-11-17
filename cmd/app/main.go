@@ -117,8 +117,10 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, db *bun.
 	}
 
 	serverErr := make(chan error, 1)
+
 	go func() {
 		logger.Info("listening", "addr", cfg.Addr, "env", cfg.Env)
+
 		serverErr <- srv.ListenAndServe()
 	}()
 

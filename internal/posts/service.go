@@ -144,9 +144,11 @@ func (s *Service) Publish(ctx context.Context, actor auth.User, id int64) (Post,
 		if err := updatePost(ctx, tx, &p); err != nil {
 			return fmt.Errorf("publish post %d: %w", id, err)
 		}
+
 		if _, err := s.jobs.InsertTx(ctx, tx.Tx, PublishedArgs{PostID: p.ID}, nil); err != nil {
 			return fmt.Errorf("enqueue published job for post %d: %w", id, err)
 		}
+
 		return nil
 	})
 	return p, err
