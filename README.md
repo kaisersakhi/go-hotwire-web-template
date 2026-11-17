@@ -20,17 +20,27 @@ make test
 make help       # every task
 ```
 
+<!-- template:new:start -->
 ## Starting a new project from this template
 
-1. Copy the folder and rename the module:
-   ```bash
-   go mod edit -module github.com/you/project
-   grep -rl 'example.com/app' --include='*.go' --include='*.templ' . | xargs sed -i '' 's#example.com/app#github.com/you/project#g'
-   make generate
-   ```
-2. Keep `internal/posts` as a reference until your first feature exists, then
-   delete it with its views, handlers, routes, migrations and job.
-3. Follow the "Adding a feature" checklist in DOCTRINE.md.
+Copy the folder, then name the project:
+
+```bash
+make new MODULE=github.com/you/blog              # NAME=blog, TITLE="Blog" are derived
+make new MODULE=github.com/you/blog TITLE="Acme Blog"
+```
+
+This renames the Go module and every import, the brand in the layout ("App"),
+and the Postgres user and database (`app_development`), plus `.env` if it
+exists. It then regenerates templates, checks the build, and removes itself
+along with this section and the `new` Makefile target.
+
+<!-- template:new:end -->
+## First steps
+
+- Keep `internal/posts` as a reference until your first feature exists, then
+  delete it with its views, handlers, routes, migrations and job.
+- Follow the "Adding a feature" checklist in DOCTRINE.md.
 
 ## Switching to Postgres
 

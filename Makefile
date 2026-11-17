@@ -7,6 +7,13 @@ export
 help: ## List the targets
 	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
+# template:new:start
+.PHONY: new
+new: ## Turn the template into your project: make new MODULE=github.com/you/blog [NAME=blog] [TITLE="Blog"]
+	@go run scripts/new.go -module "$(MODULE)" -name "$(NAME)" -title "$(TITLE)"
+
+# template:new:end
+
 dev: ## Run with live reload (rebuilds on .go, .templ, .css and .js changes)
 	go tool air
 
