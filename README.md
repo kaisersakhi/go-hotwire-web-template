@@ -9,23 +9,33 @@ goes and how it is written.
 
 ## Quick start
 
-Requires Go 1.26+. Nothing else: SQLite is built in, and `templ`, `air` and
-`playwright` run through `go tool`.
+Requires Go 1.26.2+ (the version in go.mod). Nothing else is needed to run
+the app: SQLite is built in, and `templ`, `air` and `playwright` run through
+`go tool`. The browser tests download Chromium once, and Postgres is optional
+through Docker.
 
 ```bash
 cp .env.example .env
-make run        # generate templates, migrate, serve on http://localhost:3000
-make dev        # same, with live reload
-make test       # unit, service and handler tests
-make e2e-install  # once: download Chromium for the browser tests
-make e2e        # Playwright browser tests (HEADED=1 to watch)
-make help       # every task
+make run          # generate templates, migrate, serve on http://localhost:3000
+make dev          # same, with live reload
+make test         # unit, service and handler tests
+make e2e-install  # once per machine: download Chromium for the browser tests
+make e2e          # Playwright browser tests (HEADED=1 to watch)
+make help         # every task
 ```
 
 <!-- template:new:start -->
 ## Starting a new project from this template
 
-Copy the folder, then name the project:
+Click **Use this template** on GitHub, or clone it and start a fresh history:
+
+```bash
+git clone --depth 1 <this repository's URL> blog
+cd blog
+rm -rf .git && git init
+```
+
+Then name the project:
 
 ```bash
 make new MODULE=github.com/you/blog              # NAME=blog, TITLE="Blog" are derived
