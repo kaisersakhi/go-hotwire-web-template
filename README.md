@@ -9,14 +9,16 @@ goes and how it is written.
 
 ## Quick start
 
-Requires Go 1.26+. Nothing else: SQLite is built in, and `templ` and `air`
-run through `go tool`.
+Requires Go 1.26+. Nothing else: SQLite is built in, and `templ`, `air` and
+`playwright` run through `go tool`.
 
 ```bash
 cp .env.example .env
 make run        # generate templates, migrate, serve on http://localhost:3000
 make dev        # same, with live reload
-make test
+make test       # unit, service and handler tests
+make e2e-install  # once: download Chromium for the browser tests
+make e2e        # Playwright browser tests (HEADED=1 to watch)
 make help       # every task
 ```
 
@@ -39,7 +41,8 @@ along with this section and the `new` Makefile target.
 ## First steps
 
 - Keep `internal/posts` as a reference until your first feature exists, then
-  delete it with its views, handlers, routes, migrations and job.
+  delete it with its views, handlers, routes, migrations, job and browser
+  tests (`internal/web/e2e/posts_test.go`).
 - Follow the "Adding a feature" checklist in DOCTRINE.md.
 
 ## Switching to Postgres
@@ -61,6 +64,8 @@ in `internal/database`.
 - A River job enqueued in the same transaction as the change that caused it
 - CSRF protection via `http.CrossOriginProtection`
 - Tests: policies, services against a real database, and the full router
+- Playwright browser tests for every UI flow: sign up/in/out, forms and
+  their errors, the Turbo Frame and Stream, the Stimulus flash, confirm dialogs
 
 Not yet included: email and password reset (see the decisions log in
 DOCTRINE.md).

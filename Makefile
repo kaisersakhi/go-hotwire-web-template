@@ -2,10 +2,10 @@
 -include .env
 export
 
-.PHONY: help dev run worker build test generate migrate fmt vet tidy clean
+.PHONY: help dev run worker build test e2e e2e-install generate migrate fmt vet tidy clean
 
 help: ## List the targets
-	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
 # template:new:start
 .PHONY: new
@@ -26,8 +26,14 @@ worker: generate migrate ## Start only the job workers (pair with MODE=web on th
 build: generate ## Build the production binary into bin/app
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/app ./cmd/app
 
-test: generate ## Run the tests
+test: generate ## Run the tests (no browser)
 	go test ./...
+
+e2e: generate ## Run the browser tests with Playwright (HEADED=1 to watch)
+	go test -tags e2e -count=1 ./internal/web/e2e/... $(if $(HEADED),-args -headed)
+
+e2e-install: ## Install Chromium for the browser tests (once per machine)
+	go tool playwright install chromium
 
 generate: ## Compile templ templates to Go
 	go tool templ generate
@@ -39,8 +45,8 @@ fmt: ## Format Go and templ code
 	go fmt ./...
 	go tool templ fmt .
 
-vet: ## Run go vet
-	go vet ./...
+vet: ## Run go vet, browser tests included
+	go vet -tags e2e ./...
 
 tidy: ## Tidy go.mod
 	go mod tidy

@@ -63,7 +63,8 @@ doctrine disagree, fix one of them in the same change.
 | Config             | env vars → typed struct (`caarlos0/env`)            |
 | Logging            | `log/slog`                                          |
 | Email              | `wneessen/go-mail` with templ templates (not yet in the template) |
-| Dev tools          | `templ` and `air` pinned as `go tool`s in go.mod; `Makefile` for tasks |
+| Browser tests      | `mxschmitt/playwright-go` (Chromium), behind the `e2e` build tag |
+| Dev tools          | `templ`, `air` and `playwright` pinned as `go tool`s in go.mod; `Makefile` for tasks |
 
 Adding a library outside this table requires a line in §13 (Decisions log)
 saying why.
@@ -89,6 +90,7 @@ internal/
   jobs/                         # River workers (one file per job) and Register()
   testdb/                       # fresh, migrated database for tests
   web/
+    e2e/                        # Playwright browser tests, one file per feature
     routes.go                   # every route in one file (like routes.rb)
     middleware/                 # cross-cutting concerns
     handlers/                   # base.go (error mapping, render, redirect) + one file per feature
@@ -348,6 +350,31 @@ server or Postgres-only features.
   rolled-back transaction.
 - **Handlers:** `httptest` against the full router, asserting status, redirect
   location and key HTML fragments.
+- **Every UI behavior is checked in a real browser with Playwright.** If a
+  person can see it or do it (a page, a form and its errors, a link, a
+  button, a Turbo Frame swap, a Turbo Stream update, a Stimulus controller,
+  a confirm dialog), an end-to-end test in `internal/web/e2e` clicks through
+  it. A UI change without one is not done. Handler tests prove the server
+  answers correctly; browser tests prove the page actually works, which
+  `httptest` cannot (it runs no JavaScript).
+  - One file per feature (`posts_test.go`), each starting with
+    `//go:build e2e`. `newPage(t)` gives every test the full router on a
+    fresh database and its own browser context, so tests never share state.
+  - Find elements the way a person does: by role, label and visible text
+    (`button(page, "Publish")`, `field(page, "Title")`). Use CSS selectors
+    only for things with no accessible name, and then only DOM IDs from
+    `turbo.DOMID`.
+  - Assert with Playwright's `expect`, which retries until the page matches.
+    Never `time.Sleep` and never read the DOM and compare by hand. This is the
+    one assertion library allowed: without retries, tests race Turbo.
+  - Test what the user sees, not how it is built: the flash says "Post
+    created.", the row says "Published" and the URL did not change.
+  - Set up state through the UI with small helpers (`signUp`, `createPost`);
+    reach for the database directly only when the UI cannot get there.
+  - `make test` stays fast and browser-free. `make e2e` runs the browser
+    tests (`HEADED=1` to watch them); run it before every UI commit, and CI
+    runs both (`make e2e-install` first; on Linux CI use
+    `go tool playwright install --with-deps chromium`).
 - No mocks of the database. Define interfaces only where a test needs to
   replace something external (email, payment, HTTP APIs).
 
@@ -376,6 +403,8 @@ server or Postgres-only features.
 5. Routes in `routes.go`, path helpers in `paths`.
 6. Wire the service and handler in `cmd/app/main.go`.
 7. Handler tests.
+8. Playwright tests in `internal/web/e2e/<feature>_test.go` for every page,
+   form and interaction the feature adds (§11). `make e2e` passes.
 
 ---
 
@@ -384,6 +413,14 @@ server or Postgres-only features.
 Record any deviation from this doctrine or addition to the stack here, newest
 first: date, decision, reason.
 
+- _2026-11-27_: Every UI behavior is covered by a Playwright test. Using
+  `mxschmitt/playwright-go` (the Go port, maintained by a Playwright core
+  developer) rather than Node's `@playwright/test`, so tests stay in Go with
+  stdlib `testing`, reuse `testdb` and run the router in-process, and the
+  template needs no `package.json`. Trade-off: no Playwright Test runner
+  features (UI mode, HTML report, sharding); traces are still available
+  through the browser context's tracing API. The tests sit behind the `e2e`
+  build tag so `go test ./...` needs no browser.
 - _2026-11-17_: Jobs run in the web process by default; `MODE=web` and
   `MODE=worker` move them to a separate process from the same binary,
   so splitting is a deploy change, not a code change.
